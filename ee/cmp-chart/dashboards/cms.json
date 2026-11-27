@@ -552,6 +552,83 @@
         }
       },
       "description": "Number of objects in the memory cache of the region"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 28
+      },
+      "id": 13,
+      "panels": [],
+      "title": "Requests",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "description": "Requests to the REST API and the GenticsImageStore with all work done for them. Filter with the variables User login, Route and Min. duration. Click a trace ID to open the trace.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 29
+      },
+      "id": 14,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "limit": 50,
+          "query": "{ resource.service.name = \"$service\" && kind = server && span.http.route =~ \"$route\" && duration >= $minDuration && (span.user.name =~ \"$user\" || \"$user\" = \".*\") }",
+          "queryType": "traceql",
+          "refId": "A",
+          "tableType": "traces"
+        }
+      ],
+      "title": "REST requests",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "description": "Trace with the ID entered in the variable Trace ID (e.g. from the response header X-Trace-Id)",
+      "gridPos": {
+        "h": 15,
+        "w": 24,
+        "x": 0,
+        "y": 41
+      },
+      "id": 15,
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "query": "${traceId}",
+          "queryType": "traceql",
+          "refId": "A"
+        }
+      ],
+      "title": "Trace",
+      "type": "traces"
     }
   ],
   "refresh": "30s",
@@ -580,6 +657,101 @@
         "regex": "",
         "sort": 1,
         "type": "query"
+      },
+      {
+        "current": {
+          "text": "Gentics CMS",
+          "value": "Gentics CMS"
+        },
+        "description": "Service name of the CMS in the traces (OTEL_SERVICE_NAME)",
+        "hide": 0,
+        "label": "CMS service (traces)",
+        "name": "service",
+        "options": [
+          {
+            "selected": true,
+            "text": "Gentics CMS",
+            "value": "Gentics CMS"
+          }
+        ],
+        "query": "Gentics CMS",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": ".*",
+          "value": ".*"
+        },
+        "description": "Regular expression for the login of the user (.* for all requests)",
+        "hide": 0,
+        "label": "User login",
+        "name": "user",
+        "options": [
+          {
+            "selected": true,
+            "text": ".*",
+            "value": ".*"
+          }
+        ],
+        "query": ".*",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": ".*",
+          "value": ".*"
+        },
+        "description": "Regular expression for the route, e.g. /rest/page/.*",
+        "hide": 0,
+        "label": "Route",
+        "name": "route",
+        "options": [
+          {
+            "selected": true,
+            "text": ".*",
+            "value": ".*"
+          }
+        ],
+        "query": ".*",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": "0ms",
+          "value": "0ms"
+        },
+        "description": "Minimum duration of the requests, e.g. 500ms or 2s",
+        "hide": 0,
+        "label": "Min. duration",
+        "name": "minDuration",
+        "options": [
+          {
+            "selected": true,
+            "text": "0ms",
+            "value": "0ms"
+          }
+        ],
+        "query": "0ms",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "description": "Trace ID, e.g. from the response header X-Trace-Id",
+        "hide": 0,
+        "label": "Trace ID",
+        "name": "traceId",
+        "options": [
+          {
+            "selected": true,
+            "text": "",
+            "value": ""
+          }
+        ],
+        "query": "",
+        "type": "textbox"
       }
     ]
   },

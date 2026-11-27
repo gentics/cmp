@@ -1,0 +1,584 @@
+{
+  "editable": true,
+  "id": null,
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "panels": [],
+      "title": "Requests",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "description": "Requests to Gentics Mesh with all work done for them. Filter with the variables User ID, Route and Min. duration. Click a trace ID to open the trace.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 1
+      },
+      "id": 2,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "query": "{ resource.service.name = \"$service\" && kind = server && span.http.route =~ \"$route\" && duration >= $minDuration && (span.user.id =~ \"$user\" || \"$user\" = \".*\") }",
+          "queryType": "traceql",
+          "refId": "A",
+          "limit": 50,
+          "tableType": "traces"
+        }
+      ],
+      "title": "Requests",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "description": "The request with the value of the variable Request ID in its request header X-Request-Id (for clients that send their own request ID). Empty while the variable is empty.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 13
+      },
+      "id": 3,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "query": "{ resource.service.name = \"$service\" && kind = server && span.\"http.request.header.x-request-id\" = \"$requestId\" }",
+          "queryType": "traceql",
+          "refId": "A",
+          "limit": 50,
+          "tableType": "traces"
+        }
+      ],
+      "title": "Request by X-Request-Id",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "description": "Average duration of the steps inside the filtered requests (e.g. Worker queue: waiting for a worker thread; Wait for search idle: waiting for the search index). Uses the same filters as the table Requests.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 19
+      },
+      "id": 4,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "query": "{ resource.service.name = \"$service\" && kind = server && span.http.route =~ \"$route\" && duration >= $minDuration && (span.user.id =~ \"$user\" || \"$user\" = \".*\") } >> { kind = internal && name =~ \"Authenticate|Load project|Worker queue|Wait for write lock|Transaction|Wait for search idle|Transform to REST|Send response|Resize image|Hash upload|Process upload|Dispatch events\" } | avg_over_time(duration) by (name)",
+          "queryType": "traceql",
+          "refId": "A",
+          "metricsQueryType": "range"
+        }
+      ],
+      "title": "Request steps: average duration",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "description": "Trace with the ID entered in the variable Trace ID (e.g. from the response header X-Trace-Id). Requests that are not traced (e.g. health checks) also log a trace ID; such a trace is never stored (\"trace not found\").",
+      "gridPos": {
+        "h": 15,
+        "w": 24,
+        "x": 0,
+        "y": 27
+      },
+      "id": 5,
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "query": "${traceId}",
+          "queryType": "traceql",
+          "refId": "A"
+        }
+      ],
+      "title": "Trace",
+      "type": "traces"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 42
+      },
+      "id": 6,
+      "panels": [],
+      "title": "Jobs",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "description": "Jobs (migrations, version purges, consistency checks, ...) with their batch totals: batch.count = batches, batch.items = items, batch.errors = failed items. A job is listed when it has finished. Filter with the variable Job type.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 43
+      },
+      "id": 7,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "query": "{ resource.service.name = \"$service\" && span.mesh.background = true && name =~ \"Job .*\" && span.mesh.job.type =~ \"$jobType\" } | select(span.mesh.job.uuid, span.mesh.job.type, span.mesh.batch.count, span.mesh.batch.items, span.mesh.batch.errors, status)",
+          "queryType": "traceql",
+          "refId": "A",
+          "limit": 50,
+          "tableType": "spans"
+        }
+      ],
+      "title": "Jobs",
+      "type": "table",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "traceService": true,
+              "traceName": true,
+              "service.name": true,
+              "mesh.background": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "description": "Number of finished jobs per job type",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 53
+      },
+      "id": 8,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "query": "{ resource.service.name = \"$service\" && span.mesh.background = true && name =~ \"Job .*\" && span.mesh.job.type =~ \"$jobType\" } | count_over_time() by (span.mesh.job.type)",
+          "queryType": "traceql",
+          "refId": "A",
+          "metricsQueryType": "range"
+        }
+      ],
+      "title": "Jobs by type",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "description": "Average duration of the finished jobs per job type",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 53
+      },
+      "id": 9,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "query": "{ resource.service.name = \"$service\" && span.mesh.background = true && name =~ \"Job .*\" && span.mesh.job.type =~ \"$jobType\" } | avg_over_time(duration) by (span.mesh.job.type)",
+          "queryType": "traceql",
+          "refId": "A",
+          "metricsQueryType": "range"
+        }
+      ],
+      "title": "Job duration by type",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "description": "Full search index syncs (Index sync), bulk requests with index changes to Elasticsearch (Search bulk) and binary check runs (Binary check)",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 61
+      },
+      "id": 10,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "query": "{ resource.service.name = \"$service\" && span.mesh.background = true && name =~ \"Index sync|Search bulk|Binary check\" } | select(span.mesh.batch.count, span.mesh.search.requests, span.mesh.search.bytes, span.mesh.binary_check.binaries, status)",
+          "queryType": "traceql",
+          "refId": "A",
+          "limit": 50,
+          "tableType": "spans"
+        }
+      ],
+      "title": "Other background work",
+      "type": "table",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "traceService": true,
+              "traceName": true,
+              "service.name": true,
+              "mesh.background": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "description": "The job with the UUID in the variable Job UUID and the request that enqueued it. Take the UUID from the table Jobs, or from the attribute mesh.job.uuid of the request span (the UUIDs of all jobs the request enqueued). Empty while the variable is empty.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 71
+      },
+      "id": 11,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "query": "{ resource.service.name = \"$service\" && span.mesh.job.uuid = \"$jobUuid\" } | select(span.mesh.job.type)",
+          "queryType": "traceql",
+          "refId": "A",
+          "limit": 50,
+          "tableType": "spans"
+        }
+      ],
+      "title": "Job and the request that enqueued it",
+      "type": "table",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "traceService": true,
+              "name": true,
+              "service.name": true
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": [
+    "cmp"
+  ],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "text": "Gentics Mesh",
+          "value": "Gentics Mesh"
+        },
+        "description": "Service name of Gentics Mesh in the traces (OTEL_SERVICE_NAME)",
+        "hide": 0,
+        "label": "Mesh service (traces)",
+        "name": "service",
+        "options": [
+          {
+            "selected": true,
+            "text": "Gentics Mesh",
+            "value": "Gentics Mesh"
+          }
+        ],
+        "query": "Gentics Mesh",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": ".*",
+          "value": ".*"
+        },
+        "description": "Regular expression for the UUID of the user (.* for all requests; the traces contain the UUID, not the login)",
+        "hide": 0,
+        "label": "User ID",
+        "name": "user",
+        "options": [
+          {
+            "selected": true,
+            "text": ".*",
+            "value": ".*"
+          }
+        ],
+        "query": ".*",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": ".*",
+          "value": ".*"
+        },
+        "description": "Regular expression for the route, e.g. /api/:apiversion/:project/nodes/.*",
+        "hide": 0,
+        "label": "Route",
+        "name": "route",
+        "options": [
+          {
+            "selected": true,
+            "text": ".*",
+            "value": ".*"
+          }
+        ],
+        "query": ".*",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": "0ms",
+          "value": "0ms"
+        },
+        "description": "Minimum duration of the requests, e.g. 500ms or 2s",
+        "hide": 0,
+        "label": "Min. duration",
+        "name": "minDuration",
+        "options": [
+          {
+            "selected": true,
+            "text": "0ms",
+            "value": "0ms"
+          }
+        ],
+        "query": "0ms",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "description": "Value of the request header X-Request-Id (exact match)",
+        "hide": 0,
+        "label": "Request ID",
+        "name": "requestId",
+        "options": [
+          {
+            "selected": true,
+            "text": "",
+            "value": ""
+          }
+        ],
+        "query": "",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": ".*",
+          "value": ".*"
+        },
+        "description": "Regular expression for the job type, e.g. schema or branch",
+        "hide": 0,
+        "label": "Job type",
+        "name": "jobType",
+        "options": [
+          {
+            "selected": true,
+            "text": ".*",
+            "value": ".*"
+          }
+        ],
+        "query": ".*",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "description": "Job UUID (exact match), e.g. from the table Jobs or from the attribute mesh.job.uuid of a request",
+        "hide": 0,
+        "label": "Job UUID",
+        "name": "jobUuid",
+        "options": [
+          {
+            "selected": true,
+            "text": "",
+            "value": ""
+          }
+        ],
+        "query": "",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "description": "Trace ID, e.g. from the response header X-Trace-Id",
+        "hide": 0,
+        "label": "Trace ID",
+        "name": "traceId",
+        "options": [
+          {
+            "selected": true,
+            "text": "",
+            "value": ""
+          }
+        ],
+        "query": "",
+        "type": "textbox"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timezone": "",
+  "title": "CMP Mesh",
+  "uid": "cmp-mesh",
+  "version": 1
+}

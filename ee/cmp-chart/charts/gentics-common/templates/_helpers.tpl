@@ -301,8 +301,14 @@ OpenTelemetry env vars for a PHP component (Portal | PHP with the OpenTelemetry 
 extension and the zero-code instrumentation packages in the image).
 Same on/off, endpoint, protocol, resource, headers and extraEnv rules as
 gentics-common.otelEnv, without the Java agent. Instead it switches on the SDK
-autoloading (OTEL_PHP_AUTOLOAD_ENABLED). Logs are set to "none" (the PHP SDK
-defaults them to "otlp").
+autoloading (OTEL_PHP_AUTOLOAD_ENABLED). Logs are sent via OTLP, so the backend can
+link them to the traces.
+Excluded:  requests to the health checks (/api/health/*, Laravel's /up) and requests
+           whose User-Agent starts with "Blackbox Exporter/" start no SDK
+           (OTEL_PHP_EXCLUDED_URLS, OTEL_PHP_EXCLUDED_REQUEST_HEADERS). Every entry of
+           OTEL_PHP_EXCLUDED_URLS is used as "|<entry>|" regex: no "|" or "," inside.
+Resource:  additionally process.command=apache2. Under mod_php with register_argc_argv
+           on, the SDK would record the request's query string there.
 Metrics:   local.metricsEnabled true -> OTEL_METRICS_EXPORTER=otlp, otherwise "none".
            Every PHP request exports its own metrics at its end, so they are sent
            with delta temporality. The receiving Collector must give every PHP
@@ -323,8 +329,10 @@ Args: (dict "root" $ "local" <otel map> "extraEnv" <env list> "defaultServiceNam
 {{- else -}}
 {{- $runtimeEnv = append $runtimeEnv (dict "name" "OTEL_METRICS_EXPORTER" "value" "none") -}}
 {{- end -}}
-{{- $runtimeEnv = append $runtimeEnv (dict "name" "OTEL_LOGS_EXPORTER" "value" "none") -}}
-{{- include "gentics-common.otelEnvList" (dict "root" .root "local" .local "extraEnv" .extraEnv "defaultServiceName" .defaultServiceName "runtimeEnv" $runtimeEnv) -}}
+{{- $runtimeEnv = append $runtimeEnv (dict "name" "OTEL_LOGS_EXPORTER" "value" "otlp") -}}
+{{- $runtimeEnv = append $runtimeEnv (dict "name" "OTEL_PHP_EXCLUDED_URLS" "value" "^/api/health/,^/up$,^/up\\?") -}}
+{{- $runtimeEnv = append $runtimeEnv (dict "name" "OTEL_PHP_EXCLUDED_REQUEST_HEADERS" "value" "User-Agent: Blackbox Exporter/*") -}}
+{{- include "gentics-common.otelEnvList" (dict "root" .root "local" .local "extraEnv" .extraEnv "defaultServiceName" .defaultServiceName "runtimeEnv" $runtimeEnv "resourceAttributes" "process.command=apache2") -}}
 {{- end -}}
 {{- end -}}
 
@@ -345,9 +353,11 @@ Args: (dict "root" $ "local" <otel map>)
 {{/*
 Internal: the env list shared by otelEnv and otelEnvPhp. runtimeEnv (the
 runtime-specific variables) comes first, followed by service name, endpoint,
-protocol, headers and resource attributes.
+protocol, headers and resource attributes. resourceAttributes (optional,
+"key=value,...") is appended to OTEL_RESOURCE_ATTRIBUTES.
 Args: (dict "root" $ "local" <otel map> "extraEnv" <env list>
-            "defaultServiceName" <string> "runtimeEnv" <env list>)
+            "defaultServiceName" <string> "runtimeEnv" <env list>
+            "resourceAttributes" <string>)
 */}}
 {{- define "gentics-common.otelEnvList" -}}
 {{- $global := ((.root.Values.global | default dict).otel) | default dict -}}
@@ -364,7 +374,11 @@ Args: (dict "root" $ "local" <otel map> "extraEnv" <env list>
 {{- $env = append $env (dict "name" "OTEL_EXPORTER_OTLP_HEADERS" "valueFrom" (dict "secretKeyRef" (dict "name" $headersSecret "key" "headers"))) -}}
 {{- end -}}
 {{- $env = append $env (dict "name" "OTEL_POD_NAME" "valueFrom" (dict "fieldRef" (dict "fieldPath" "metadata.name"))) -}}
-{{- $env = append $env (dict "name" "OTEL_RESOURCE_ATTRIBUTES" "value" (printf "service.namespace=%s,k8s.namespace.name=%s,k8s.pod.name=$(OTEL_POD_NAME)" $serviceNamespace .root.Release.Namespace)) -}}
+{{- $resourceAttributes := printf "service.namespace=%s,k8s.namespace.name=%s,k8s.pod.name=$(OTEL_POD_NAME)" $serviceNamespace .root.Release.Namespace -}}
+{{- if .resourceAttributes -}}
+{{- $resourceAttributes = printf "%s,%s" $resourceAttributes .resourceAttributes -}}
+{{- end -}}
+{{- $env = append $env (dict "name" "OTEL_RESOURCE_ATTRIBUTES" "value" $resourceAttributes) -}}
 {{- $userNames := list -}}
 {{- range (.extraEnv | default list) -}}
 {{- $userNames = append $userNames .name -}}

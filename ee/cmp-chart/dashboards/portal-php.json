@@ -1,0 +1,195 @@
+{
+  "editable": true,
+  "id": null,
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "panels": [],
+      "title": "Requests",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "description": "Requests to Gentics Portal | PHP with all work done for them (requests to Mesh and Keycloak, rendering, caches). Health checks (/api/health/, /up) and the Blackbox probes are not traced. Filter with the variables User ID, Route and Min. duration. Click a trace ID to open the trace.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 1
+      },
+      "id": 2,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "query": "{ resource.service.name = \"$service\" && kind = server && (span.http.route =~ \"$route\" || \"$route\" = \".*\") && duration >= $minDuration && (span.user.id =~ \"$user\" || \"$user\" = \".*\") }",
+          "queryType": "traceql",
+          "refId": "A",
+          "limit": 50,
+          "tableType": "traces"
+        }
+      ],
+      "title": "Requests",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "description": "Trace with the ID entered in the variable Trace ID (e.g. from the response header X-Trace-Id)",
+      "gridPos": {
+        "h": 15,
+        "w": 24,
+        "x": 0,
+        "y": 13
+      },
+      "id": 3,
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "query": "${traceId}",
+          "queryType": "traceql",
+          "refId": "A"
+        }
+      ],
+      "title": "Trace",
+      "type": "traces"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": [
+    "cmp"
+  ],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "text": "Gentics Portal PHP",
+          "value": "Gentics Portal PHP"
+        },
+        "description": "Service name of Gentics Portal | PHP in the traces (OTEL_SERVICE_NAME)",
+        "hide": 0,
+        "label": "Portal service (traces)",
+        "name": "service",
+        "options": [
+          {
+            "selected": true,
+            "text": "Gentics Portal PHP",
+            "value": "Gentics Portal PHP"
+          }
+        ],
+        "query": "Gentics Portal PHP",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": ".*",
+          "value": ".*"
+        },
+        "description": "Regular expression for the Keycloak ID of the logged-in user (.* for all requests, including anonymous ones; the traces contain the ID, not the login)",
+        "hide": 0,
+        "label": "User ID",
+        "name": "user",
+        "options": [
+          {
+            "selected": true,
+            "text": ".*",
+            "value": ".*"
+          }
+        ],
+        "query": ".*",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": ".*",
+          "value": ".*"
+        },
+        "description": "Regular expression for the route, without a leading slash, e.g. [{]path[}] (content pages), GenticsImageStore/.* or auth/.* (.* also lists requests without a route)",
+        "hide": 0,
+        "label": "Route",
+        "name": "route",
+        "options": [
+          {
+            "selected": true,
+            "text": ".*",
+            "value": ".*"
+          }
+        ],
+        "query": ".*",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": "0ms",
+          "value": "0ms"
+        },
+        "description": "Minimum duration of the requests, e.g. 500ms or 2s",
+        "hide": 0,
+        "label": "Min. duration",
+        "name": "minDuration",
+        "options": [
+          {
+            "selected": true,
+            "text": "0ms",
+            "value": "0ms"
+          }
+        ],
+        "query": "0ms",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "description": "Trace ID, e.g. from the response header X-Trace-Id",
+        "hide": 0,
+        "label": "Trace ID",
+        "name": "traceId",
+        "options": [
+          {
+            "selected": true,
+            "text": "",
+            "value": ""
+          }
+        ],
+        "query": "",
+        "type": "textbox"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timezone": "",
+  "title": "CMP Portal PHP",
+  "uid": "cmp-portal-php",
+  "version": 1
+}

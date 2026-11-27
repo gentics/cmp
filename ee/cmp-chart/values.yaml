@@ -221,7 +221,9 @@ portal-java:
   ## OpenTelemetry for the portal; unset values follow global.otel.
   ## Portal images are project-specific: when telemetry is on, agentPath must point
   ## at the OpenTelemetry Java agent jar in your image (the JVM does not start if it
-  ## is missing).
+  ## is missing). To trace requests only, the image also needs the portal's agent
+  ## extension with OTEL_JAVAAGENT_EXTENSIONS and OTEL_TRACES_SAMPLER=gentics_portal_java
+  ## (see README, "Request tracing (Portal | Java)").
   # otel:
   #   enabled: null          # null: follow global.otel.enabled; true/false: override
   #   endpoint: ""           # empty: global.otel.endpoint, then the bundled Collector
@@ -249,6 +251,8 @@ portal-php:
   ## Portal images are project-specific: when telemetry is on, your image needs the
   ## PHP extension "opentelemetry" and the OpenTelemetry Composer packages (see the
   ## Portal | PHP documentation, "OpenTelemetry"). Without them no traces are sent.
+  ## Health checks and Blackbox probes are not traced, and logs are sent via OTLP
+  ## (see README, "Request tracing (Portal | PHP)").
   # otel:
   #   enabled: null          # null: follow global.otel.enabled; true/false: override
   #   endpoint: ""           # empty: global.otel.endpoint, then the bundled Collector
@@ -426,6 +430,16 @@ grafana:
           type: loki
           access: proxy
           url: "http://{{ .Release.Name }}-loki:3100"
+          jsonData:
+            # Link from a log line to its trace: the logs sent via OTLP carry the trace ID
+            # in the structured metadata field trace_id ($$ escapes $ in provisioning files)
+            derivedFields:
+              - name: TraceID
+                matcherType: label
+                matcherRegex: trace_id
+                datasourceUid: tempo
+                url: "$${__value.raw}"
+                urlDisplayLabel: View trace
         - name: Tempo
           uid: tempo
           type: tempo
@@ -436,6 +450,8 @@ grafana:
               datasourceUid: prometheus
             tracesToLogsV2:
               datasourceUid: loki
+              # only the logs written while processing the trace
+              filterByTraceID: true
             tracesToMetrics:
               datasourceUid: prometheus
               tags:
@@ -998,3 +1014,8 @@ blackbox-exporter:
         http:
           valid_status_codes: []
           method: GET
+          # The portals do not trace requests whose User-Agent starts with
+          # "Blackbox Exporter/" (portal-java probes "/" on its main port). The
+          # exporter's own default is "Blackbox-Exporter/<version>", so set it here.
+          headers:
+            User-Agent: "Blackbox Exporter/cmp"
