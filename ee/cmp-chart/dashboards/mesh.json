@@ -10,6 +10,808 @@
         "x": 0,
         "y": 0
       },
+      "id": 12,
+      "panels": [],
+      "title": "Metrics",
+      "type": "row"
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "API requests/s",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(rate(vertx_http_server_requests_total{job=\"mesh\",nodeName=~\"$node\",local=\"restapi\"}[$__rate_interval]))",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "description": "Requests to the REST API (without the monitoring port)"
+    },
+    {
+      "id": 14,
+      "type": "stat",
+      "title": "Server errors",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "(sum(rate(vertx_http_server_requests_total{job=\"mesh\",nodeName=~\"$node\",local=\"restapi\",code=~\"5..\"}[$__rate_interval])) or vector(0)) / sum(rate(vertx_http_server_requests_total{job=\"mesh\",nodeName=~\"$node\",local=\"restapi\"}[$__rate_interval]))",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "description": "Share of REST API responses with status 5xx"
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "Transactions/s",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(rate(mesh_tx_rate_total{job=\"mesh\",nodeName=~\"$node\"}[$__rate_interval]))",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "Avg. transaction time",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(rate(mesh_tx_time_seconds_sum{job=\"mesh\",nodeName=~\"$node\"}[$__rate_interval])) / sum(rate(mesh_tx_time_seconds_count{job=\"mesh\",nodeName=~\"$node\"}[$__rate_interval]))",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 17,
+      "type": "stat",
+      "title": "DB connections in use",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(hikaricp_connections_active{job=\"mesh\",nodeName=~\"$node\"})",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 18,
+      "type": "stat",
+      "title": "Heap after GC",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "max(jvm_memory_usage_after_gc{job=\"mesh\",nodeName=~\"$node\"})",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "description": "Share of the long-lived heap pool still used after the last garbage collection"
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "API requests by path",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (path) (rate(vertx_http_server_requests_total{job=\"mesh\",nodeName=~\"$node\",local=\"restapi\"}[$__rate_interval]))",
+          "legendFormat": "{{path}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "description": "Mesh groups the paths: webroot, webrootfield, graphql, search, binary, nodes, plugin_<id>, other"
+    },
+    {
+      "id": 20,
+      "type": "timeseries",
+      "title": "API response time by path",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (path) (rate(vertx_http_server_response_time_seconds_sum{job=\"mesh\",nodeName=~\"$node\",local=\"restapi\"}[$__rate_interval])) / sum by (path) (rate(vertx_http_server_response_time_seconds_count{job=\"mesh\",nodeName=~\"$node\",local=\"restapi\"}[$__rate_interval]))",
+          "legendFormat": "{{path}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "description": "Average response time"
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "Transaction duration",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 13
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(rate(mesh_tx_time_seconds_sum{job=\"mesh\",nodeName=~\"$node\"}[$__rate_interval])) / sum(rate(mesh_tx_time_seconds_count{job=\"mesh\",nodeName=~\"$node\"}[$__rate_interval]))",
+          "legendFormat": "avg"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "max(mesh_tx_time_seconds_max{job=\"mesh\",nodeName=~\"$node\"})",
+          "legendFormat": "max"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 22,
+      "type": "timeseries",
+      "title": "GraphQL duration",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(rate(mesh_graphql_time_seconds_sum{job=\"mesh\",nodeName=~\"$node\"}[$__rate_interval])) / sum(rate(mesh_graphql_time_seconds_count{job=\"mesh\",nodeName=~\"$node\"}[$__rate_interval]))",
+          "legendFormat": "avg"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "max(mesh_graphql_time_seconds_max{job=\"mesh\",nodeName=~\"$node\"})",
+          "legendFormat": "max"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 23,
+      "type": "timeseries",
+      "title": "Database connection pool",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 21
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(hikaricp_connections_active{job=\"mesh\",nodeName=~\"$node\"})",
+          "legendFormat": "active"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "sum(hikaricp_connections_idle{job=\"mesh\",nodeName=~\"$node\"})",
+          "legendFormat": "idle"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "C",
+          "expr": "sum(hikaricp_connections_pending{job=\"mesh\",nodeName=~\"$node\"})",
+          "legendFormat": "pending"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "D",
+          "expr": "max(hikaricp_connections_max{job=\"mesh\",nodeName=~\"$node\"})",
+          "legendFormat": "max"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "type": "timeseries",
+      "title": "Cache hit ratio by cache",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 21
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (cache) (rate(label_replace({__name__=~\"mesh_cache_.+_hit_total\",job=\"mesh\",nodeName=~\"$node\"}, \"cache\", \"$1\", \"__name__\", \"mesh_cache_(.+)_hit_total\")[$__rate_interval:])) / (sum by (cache) (rate(label_replace({__name__=~\"mesh_cache_.+_hit_total\",job=\"mesh\",nodeName=~\"$node\"}, \"cache\", \"$1\", \"__name__\", \"mesh_cache_(.+)_hit_total\")[$__rate_interval:])) + sum by (cache) (rate(label_replace({__name__=~\"mesh_cache_.+_miss_total\",job=\"mesh\",nodeName=~\"$node\"}, \"cache\", \"$1\", \"__name__\", \"mesh_cache_(.+)_miss_total\")[$__rate_interval:])))",
+          "legendFormat": "{{cache}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "description": "Mesh's own caches; a cache without lookups in the time range has no value"
+    },
+    {
+      "id": 25,
+      "type": "timeseries",
+      "title": "Worker pools and event bus",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 29
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(vertx_pool_queue_pending{job=\"mesh\",nodeName=~\"$node\"})",
+          "legendFormat": "pool: queued"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "sum(vertx_pool_in_use{job=\"mesh\",nodeName=~\"$node\"})",
+          "legendFormat": "pool: in use"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "C",
+          "expr": "sum(vertx_eventbus_pending{job=\"mesh\",nodeName=~\"$node\"})",
+          "legendFormat": "event bus: pending"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 26,
+      "type": "timeseries",
+      "title": "Search index sync: pending",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 29
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (type) (label_replace({__name__=~\"mesh_index_sync_.+_pending\",job=\"mesh\",nodeName=~\"$node\"}, \"type\", \"$1\", \"__name__\", \"mesh_index_sync_(.+)_(insert|update|delete)_pending\"))",
+          "legendFormat": "{{type}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "description": "Pending inserts, updates and deletes of the search index by type (only with Elasticsearch)"
+    },
+    {
+      "id": 27,
+      "type": "timeseries",
+      "title": "JVM memory",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 37
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(jvm_memory_used_bytes{job=\"mesh\",nodeName=~\"$node\",area=\"heap\"})",
+          "legendFormat": "heap used"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "sum(jvm_memory_committed_bytes{job=\"mesh\",nodeName=~\"$node\",area=\"heap\"})",
+          "legendFormat": "heap committed"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "C",
+          "expr": "sum(jvm_memory_used_bytes{job=\"mesh\",nodeName=~\"$node\",area=\"nonheap\"})",
+          "legendFormat": "non-heap used"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 28,
+      "type": "timeseries",
+      "title": "GC and CPU",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 37
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(rate(jvm_gc_pause_seconds_sum{job=\"mesh\",nodeName=~\"$node\"}[$__rate_interval]))",
+          "legendFormat": "GC pause time"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "max(process_cpu_usage{job=\"mesh\",nodeName=~\"$node\"})",
+          "legendFormat": "process CPU"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 45
+      },
       "id": 1,
       "panels": [],
       "title": "Requests",
@@ -29,7 +831,7 @@
         "h": 12,
         "w": 24,
         "x": 0,
-        "y": 1
+        "y": 46
       },
       "id": 2,
       "options": {
@@ -66,7 +868,7 @@
         "h": 6,
         "w": 24,
         "x": 0,
-        "y": 13
+        "y": 58
       },
       "id": 3,
       "options": {
@@ -105,7 +907,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 19
+        "y": 64
       },
       "id": 4,
       "options": {
@@ -144,7 +946,7 @@
         "h": 15,
         "w": 24,
         "x": 0,
-        "y": 27
+        "y": 72
       },
       "id": 5,
       "targets": [
@@ -167,7 +969,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 42
+        "y": 87
       },
       "id": 6,
       "panels": [],
@@ -188,7 +990,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 43
+        "y": 88
       },
       "id": 7,
       "options": {
@@ -238,7 +1040,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 53
+        "y": 98
       },
       "id": 8,
       "options": {
@@ -283,7 +1085,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 53
+        "y": 98
       },
       "id": 9,
       "options": {
@@ -326,7 +1128,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 61
+        "y": 106
       },
       "id": 10,
       "options": {
@@ -376,7 +1178,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 71
+        "y": 116
       },
       "id": 11,
       "options": {
@@ -419,6 +1221,26 @@
   ],
   "templating": {
     "list": [
+      {
+        "current": {},
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(mesh_tx_rate_total{job=\"mesh\"}, nodeName)",
+        "includeAll": true,
+        "label": "Mesh node",
+        "multi": true,
+        "name": "node",
+        "query": {
+          "query": "label_values(mesh_tx_rate_total{job=\"mesh\"}, nodeName)",
+          "refId": "node"
+        },
+        "refresh": 2,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
+      },
       {
         "current": {
           "text": "Gentics Mesh",

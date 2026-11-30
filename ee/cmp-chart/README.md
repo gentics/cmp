@@ -126,6 +126,11 @@ you set yourself in the component's `extraEnv` (`cms.cms.extraEnv` for the CMS) 
 - **Availability probes:** the Blackbox exporter probes the enabled components on their
   configured Service ports. It sends the User-Agent `Blackbox Exporter/cmp`; the portals do
   not trace requests whose User-Agent starts with `Blackbox Exporter/`.
+- **Mesh metrics:** Prometheus scrapes the monitoring endpoint of Mesh
+  (`<release>-mesh:8081/api/v2/metrics`, job `mesh`) when `mesh.enabled` is true. The port
+  is fixed: if you change `mesh.service.monitoring.port`, also change the job in
+  `prometheus.extraScrapeConfigs`. With several Mesh replicas, the Service passes each scrape
+  to one of the pods, so every pod's series (label `nodeName`) has gaps.
 - **Retention and storage:** Loki 7 days, Tempo 48 hours, Prometheus 15 days, each on a
   10Gi volume; Grafana 2Gi. All components set explicit resource requests and limits,
   because a namespace LimitRange may otherwise apply very low defaults.
@@ -157,9 +162,10 @@ The spans of the requests contain the login of the user (`user.name`).
 ### Request tracing (Mesh)
 
 The Mesh images trace the requests to the API, except the health, event bus and monitoring
-endpoints. Background work (jobs such as schema migrations, full search index syncs, bulk
-requests to Elasticsearch, binary checks) gets traces of its own (see the Mesh documentation,
-"Tracing").
+endpoints, and the requests that Portal | Java sends while handling a request it does not trace
+itself (marked with `gentics=excluded` in the `tracestate` header). Background work (jobs such
+as schema migrations, full search index syncs, bulk requests to Elasticsearch, binary checks)
+gets traces of its own (see the Mesh documentation, "Tracing").
 
 - **Find a request:** the dashboard "CMP Mesh", row "Requests", lists the requests. Filter
   them with the variables "User ID", "Route" and "Min. duration". Routes start with
@@ -175,6 +181,9 @@ requests to Elasticsearch, binary checks) gets traces of its own (see the Mesh d
 - **Logs:** requests that are not traced (e.g. health checks) still log a trace ID. That trace
   is never stored, so "View trace" on such a log line shows "trace not found".
 - **Trace everything:** set `OTEL_TRACES_SAMPLER=parentbased_always_on` in `mesh.extraEnv`.
+- **Metrics:** the row "Metrics" of the dashboard "CMP Mesh" shows the requests, transactions,
+  database connections, caches, search index sync and JVM of the Mesh nodes selected in the
+  variable "Mesh node" (see "Mesh metrics" above).
 
 The spans of the requests contain the UUID of the user (`user.id`), not the login.
 
@@ -191,7 +200,9 @@ The trace of a request contains the requests to Mesh, Mesh plugins and Keycloak,
 lookup and the template rendering; the spans of Mesh join it. Not traced: the health checks and
 metrics (`/health/live`, `/health/ready`, `/metrics`), static files (`/static/`, `/formgen/`;
 `OTEL_GENTICS_PORTAL_EXCLUDED_PATH_PREFIXES` replaces this list), requests whose User-Agent
-starts with `Blackbox Exporter/`, and background work such as data provider refreshes.
+starts with `Blackbox Exporter/`, and background work such as data provider refreshes. Mesh does
+not trace the requests sent for the excluded requests either; the Mesh requests of background
+work appear as Mesh traces of their own.
 
 - **Find a request:** the dashboard "CMP Portal Java", row "Requests", lists the requests.
   Filter them with the variables "User ID", "Route" and "Min. duration", e.g. route `/[*]` for

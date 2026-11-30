@@ -649,6 +649,15 @@ prometheus:
           target_label: instance
         - target_label: __address__
           replacement: "{{ .Release.Name }}-blackbox-exporter:9115"
+    # Mesh's own metrics (mesh_*, vertx_*, hikaricp_*, jvm_*) from its monitoring port
+    # (dashboard "CMP Mesh"). Fixed port: the Prometheus chart cannot read
+    # mesh.service.monitoring.port.
+    {{- if ((.Values.global).mesh).enabled }}
+    - job_name: mesh
+      metrics_path: /api/v2/metrics
+      static_configs:
+        - targets: ["{{ .Release.Name }}-mesh:8081"]
+    {{- end }}
 
 # -----------------------------------------------------------------------------
 # Loki
