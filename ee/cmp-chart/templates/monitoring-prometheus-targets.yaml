@@ -1,0 +1,60 @@
+{{- /*
+The umbrella chart renders these scrape jobs with access to the component
+subchart contexts. Prometheus loads the file via scrape_config_files.
+*/ -}}
+{{- if include "cmp.monitoringEnabled" . }}
+{{- $meshMonitoring := include "cmp.meshMonitoringEnabled" . }}
+{{- $portal := index .Subcharts "portal-java" }}
+{{- $portalMonitoring := false }}
+{{- if $portal }}
+{{- $portalMonitoring = $portal.Values.monitoring.enabled }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cmp-prometheus-targets
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "cmp.labels" . | nindent 4 }}
+    app.kubernetes.io/component: prometheus
+data:
+  scrape-jobs.yaml: |
+    scrape_configs:{{ if not (or $meshMonitoring $portalMonitoring) }} []{{ end }}
+    {{- if $meshMonitoring }}
+    - job_name: mesh
+      metrics_path: /api/v2/metrics
+      kubernetes_sd_configs:
+        - role: endpointslice
+          namespaces:
+            names: [{{ .Release.Namespace | quote }}]
+      relabel_configs:
+        - source_labels: [__meta_kubernetes_endpointslice_label_kubernetes_io_service_name]
+          regex: {{ include "mesh.fullname" .Subcharts.mesh | quote }}
+          action: keep
+        - source_labels: [__meta_kubernetes_endpointslice_port_name, __meta_kubernetes_endpointslice_endpoint_conditions_ready]
+          regex: monitoring;true
+          action: keep
+        - source_labels: [__meta_kubernetes_pod_name]
+          target_label: pod
+    {{- end }}
+    {{- if $portalMonitoring }}
+    - job_name: portal-java
+      metrics_path: /metrics
+      kubernetes_sd_configs:
+        - role: pod
+          namespaces:
+            names: [{{ .Release.Namespace | quote }}]
+      relabel_configs:
+        - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_instance]
+          regex: {{ .Release.Name | quote }}
+          action: keep
+        - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+          regex: {{ include "gentics-portal.name" $portal | quote }}
+          action: keep
+        - source_labels: [__meta_kubernetes_pod_container_port_name, __meta_kubernetes_pod_ready]
+          regex: monitoring;true
+          action: keep
+        - source_labels: [__meta_kubernetes_pod_name]
+          target_label: pod
+    {{- end }}
+{{- end }}

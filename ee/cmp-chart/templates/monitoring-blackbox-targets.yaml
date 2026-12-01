@@ -1,0 +1,43 @@
+{{- /*
+One availability probe per enabled component. Prometheus watches this file
+through file_sd_configs.
+*/ -}}
+{{- if include "cmp.monitoringEnabled" . }}
+{{- $namespace := .Values.global.otel.serviceNamespace | default (printf "%s-%s" .Release.Namespace .Release.Name) }}
+{{- $components := list
+  (list "cms" "cms.fullname" "/rest/info/maintenance" "Gentics CMS")
+  (list "mesh" "mesh.fullname" "/api/v2/health/ready" "Gentics Mesh")
+  (list "portal-java" "gentics-portal.fullname" "/" "Gentics Portal Java")
+  (list "portal-php" "gentics-portal-php.fullname" "/api/health/ready" "Gentics Portal PHP") }}
+{{- $targets := list }}
+{{- range $components }}
+  {{- $component := index . 0 }}
+  {{- $chart := index $.Subcharts $component }}
+  {{- if $chart }}
+    {{- $values := merge (dict) $chart.Values }}
+    {{- $port := dig "service" "port" 80 $values }}
+    {{- if eq $component "cms" }}
+      {{- $port = dig "cms" "service" "port" 80 $values }}
+    {{- else if eq $component "mesh" }}
+      {{- $port = dig "service" "mesh" "port" 80 $values }}
+    {{- end }}
+    {{- $port = toString $port }}
+    {{- $host := include (index . 1) $chart }}
+    {{- $url := printf "http://%s%s%s" $host (ternary "" (printf ":%s" $port) (eq $port "80")) (index . 2) }}
+    {{- $serviceName := dig "otel" "serviceName" "" $values | default (index . 3) }}
+    {{- $labels := dict "cmp_component" $component "otel_job" (printf "%s/%s" $namespace $serviceName) }}
+    {{- $targets = append $targets (dict "targets" (list $url) "labels" $labels) }}
+  {{- end }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cmp-blackbox-targets
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "cmp.labels" . | nindent 4 }}
+    app.kubernetes.io/component: blackbox-exporter
+data:
+  targets.yaml: |
+    {{- toYaml $targets | nindent 4 }}
+{{- end }}
