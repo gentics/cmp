@@ -1,0 +1,33 @@
+{{- $meshMonitoring := include "cmp.meshMonitoringEnabled" . }}
+{{- if and (include "cmp.monitoringEnabled" .) (or $meshMonitoring (index .Subcharts "portal-java")) }}
+{{- $prometheus := .Subcharts.prometheus }}
+{{- $name := printf "%s-prometheus-discovery" .Release.Name }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+rules:
+  - apiGroups: [""]
+    resources: [pods{{ if $meshMonitoring }}, services{{ end }}]
+    verbs: [list, watch]
+  {{- if $meshMonitoring }}
+  - apiGroups: [discovery.k8s.io]
+    resources: [endpointslices]
+    verbs: [list, watch]
+  {{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "prometheus.serviceAccountName.server" $prometheus }}
+    namespace: {{ include "prometheus.namespace" $prometheus }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}
+{{- end }}

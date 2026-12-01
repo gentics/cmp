@@ -70,7 +70,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "min(probe_success{instance=~\".*cmp-$service[/:].*\"})",
+          "expr": "min(probe_success{otel_job=\"$service\"} or probe_success{cmp_component=\"$service\"})",
           "instant": true,
           "legendFormat": "__auto",
           "range": false,
@@ -1199,26 +1199,22 @@
   "templating": {
     "list": [
       {
-        "current": {
-          "selected": true,
-          "text": "mesh",
-          "value": "mesh"
-        },
+        "current": {},
         "datasource": {
           "type": "prometheus",
           "uid": "prometheus"
         },
-        "definition": "label_values(target_info, job)",
+        "definition": "query_result(group by (job) (target_info{job!=\"\",job!=\"otel-collector\"} or label_join(probe_success{job=\"blackbox\",otel_job!=\"\"}, \"job\", \"\", \"otel_job\")))",
         "includeAll": false,
         "label": "Service",
         "multi": false,
         "name": "service",
         "query": {
-          "query": "label_values(target_info, job)",
+          "query": "query_result(group by (job) (target_info{job!=\"\",job!=\"otel-collector\"} or label_join(probe_success{job=\"blackbox\",otel_job!=\"\"}, \"job\", \"\", \"otel_job\")))",
           "refId": "service"
         },
         "refresh": 2,
-        "regex": "/^(?!otel-collector$).*/",
+        "regex": "/\\bjob=\"([^\"]+)\"/",
         "sort": 1,
         "type": "query"
       }

@@ -111,31 +111,39 @@ you set yourself in the component's `extraEnv` (`cms.cms.extraEnv` for the CMS) 
 | Blackbox exporter | `<release>-blackbox-exporter` | 9115 |
 
 - **One stack per namespace:** the ConfigMaps `loki` and `tempo` (named by the Loki and
-  Tempo charts) and the probe-target ConfigMap `cmp-blackbox-targets` have fixed names.
+  Tempo charts) and the target ConfigMaps `cmp-blackbox-targets` and
+  `cmp-prometheus-targets` have fixed names.
 - **Grafana access:** not exposed by default (set `grafana.ingress.*`; OpenShift creates
   a Route from the Ingress):
   ```bash
   kubectl port-forward svc/<release>-grafana 3000:80
   kubectl get secret <release>-grafana -o jsonpath='{.data.admin-password}' | base64 -d
   ```
-- **Dashboards:** "CMP", "CMP Service Overview", "CMP Mesh", "CMP Portal Java" and
-  "CMP Portal PHP" (`dashboards/` in this chart) are
+- **Dashboards:** "CMP", "CMP Service Overview", "CMP CMS", "CMP Mesh",
+  "CMP Portal Java" and "CMP Portal PHP" (`dashboards/` in this chart) are
   provisioned into the Grafana folder "CMP". They are read-only and updated with every
   chart version. To customise one, use "Save as": the copy is stored in Grafana's database
   (on its volume) and kept across upgrades.
-- **Availability probes:** the Blackbox exporter probes the enabled components on their
-  configured Service ports. It sends the User-Agent `Blackbox Exporter/cmp`; the portals do
-  not trace requests whose User-Agent starts with `Blackbox Exporter/`.
-- **Mesh metrics:** Prometheus scrapes the monitoring endpoint of Mesh
-  (`<release>-mesh:8081/api/v2/metrics`, job `mesh`) when `mesh.enabled` is true. The port
-  is fixed: if you change `mesh.service.monitoring.port`, also change the job in
-  `prometheus.extraScrapeConfigs`. With several Mesh replicas, the Service passes each scrape
-  to one of the pods, so every pod's series (label `nodeName`) has gaps.
-- **Portal | Java metrics:** Prometheus scrapes the monitoring endpoint of Portal | Java
-  (`<release>-portal-java:3001/metrics`, job `portal-java`) when `portal-java.enabled` is
-  true. The target follows `portal-java.service.monitoring.port`. The Service of the
-  portal-java chart exposes this port since GPU-2237; with older charts the job has no
-  reachable target. As with Mesh, several replicas share one target.
+- **Availability probes:** the Blackbox exporter probes each enabled component's Service
+  using its rendered name and configured HTTP port. It sends the User-Agent
+  `Blackbox Exporter/cmp`; the portals exclude those requests from tracing.
+- **CMS metrics:** the umbrella chart defaults `cms.cms.metrics.enabled` to `true`.
+  CMS charts with application metrics support then collect publishing, session, transaction
+  and cache metrics and forward them through OpenTelemetry when enabled. Set
+  `cms.cms.metrics.enabled=false` to disable collection, including on installations
+  without bundled monitoring.
+- **Mesh metrics:** the `mesh` job uses EndpointSlice discovery to scrape
+  `/api/v2/metrics` on each ready pod behind the Mesh Service's named `monitoring`
+  port. Discovery uses the resolved endpoint port, so changes to
+  `mesh.service.monitoring.port` need no Prometheus override. Set
+  `mesh.monitoring.enabled=false` to omit the scrape job.
+- **Portal | Java metrics:** the `portal-java` job discovers each ready Portal Java
+  pod's named `monitoring` port (normally 3001) and scrapes `/metrics` when the
+  component and its monitoring server are enabled.
+- **Discovery access:** Prometheus uses a namespace-scoped Role and RoleBinding to
+  discover these targets. Both jobs add a `pod` label. If you maintain a custom
+  Prometheus configuration, remove the old Service-level Mesh and Portal Java scrape
+  jobs before enabling the generated jobs.
 - **Retention and storage:** Loki 7 days, Tempo 48 hours, Prometheus 15 days, each on a
   10Gi volume; Grafana 2Gi. All components set explicit resource requests and limits,
   because a namespace LimitRange may otherwise apply very low defaults.

@@ -143,15 +143,18 @@ monitoring: {}
 # -----------------------------------------------------------------------
 cms:
   enabled: true
-  image:
-    ## registry defaults to docker.gentics.com (sub-chart default)
-    ## repository: "gentics/cms"
-    ## tag: x.x.x defaults to the version of the cmp chart
+  ## registry defaults to docker.gentics.com (sub-chart default)
+  ## repository: "gentics/cms"
+  ## tag: x.x.x defaults to the version of the cmp chart
+  image: {}
   #database:
   #  host: mariadb
   #  password: pass
 
   cms:
+    # Initialize CMS application metrics for the bundled dashboard.
+    metrics:
+      enabled: true
     preUpgrade:
       enabled: false
 
@@ -179,10 +182,10 @@ mesh:
   ## mesh chart, so disabling the flag later keeps the stored key intact.
   # generateApiKey: true
 
-  image:
-    ## registry defaults to docker.gentics.com (sub-chart default)
-    ## repository: gentics/mesh-enterprise-mariadb
-    ## tag: x.x.x #defaults to the version of the cmp chart
+  ## registry defaults to docker.gentics.com (sub-chart default)
+  ## repository: gentics/mesh-enterprise-mariadb
+  ## tag: x.x.x #defaults to the version of the cmp chart
+  image: {}
 
 
   #database:
@@ -497,7 +500,7 @@ grafana:
 prometheus:
   # Values not set here are the chart's defaults (helm show values prometheus-community/prometheus).
 
-  # All scrape targets are static, so Prometheus needs no Kubernetes API access.
+  # CMP grants namespace-scoped API access for its discovery jobs.
   rbac:
     create: false
 
@@ -510,7 +513,11 @@ prometheus:
   prometheus-pushgateway:
     enabled: false
 
+  scrapeConfigFiles:
+    - /etc/cmp-prometheus-targets/scrape-jobs.yaml
+
   server:
+    automountServiceAccountToken: true
     env:
       - name: GODEBUG
         value: "multipathtcp=0"
@@ -539,18 +546,20 @@ prometheus:
       - web.enable-lifecycle
       - web.enable-remote-write-receiver
 
-    # Availability probe targets and the Portal | Java scrape target, rendered by this
-    # chart for the enabled CMP components (templates/monitoring-blackbox-targets.yaml,
-    # templates/monitoring-prometheus-targets.yaml). The ConfigMap names are fixed
-    # because this value is not templated by the Prometheus chart.
+    # Blackbox reads file discovery targets directly. Prometheus and its config
+    # reloader both mount the generated discovery jobs below.
     extraConfigmapMounts:
       - name: cmp-blackbox-targets
         mountPath: /etc/cmp-blackbox-targets
         configMap: cmp-blackbox-targets
         readOnly: true
+    extraVolumes:
+      - name: cmp-prometheus-targets
+        configMap:
+          name: cmp-prometheus-targets
+    extraVolumeMounts:
       - name: cmp-prometheus-targets
         mountPath: /etc/cmp-prometheus-targets
-        configMap: cmp-prometheus-targets
         readOnly: true
 
     # Pod-level (UIDs are chart defaults; on OpenShift clear them, see below)
@@ -580,6 +589,12 @@ prometheus:
       - name: GODEBUG
         value: "multipathtcp=0"
     prometheus:
+      extraVolumeDirs:
+        - /etc/cmp-prometheus-targets
+      extraVolumeMounts:
+        - name: cmp-prometheus-targets
+          mountPath: /etc/cmp-prometheus-targets
+          readOnly: true
       resources:
         requests:
           cpu: 10m
@@ -597,8 +612,7 @@ prometheus:
           type: RuntimeDefault
 
   # The chart's default jobs: keep its self-scrape job "prometheus"
-  # (localhost:9090) and switch off the Kubernetes service discovery jobs, which
-  # need API access this chart does not grant (rbac.create: false).
+  # (localhost:9090) and switch off the generic Kubernetes discovery jobs.
   scrapeConfigs:
     kubernetes-api-servers:
       enabled: false
@@ -654,22 +668,6 @@ prometheus:
           target_label: instance
         - target_label: __address__
           replacement: "{{ .Release.Name }}-blackbox-exporter:9115"
-    # Mesh's own metrics (mesh_*, vertx_*, hikaricp_*, jvm_*) from its monitoring port
-    # (dashboard "CMP Mesh"). Fixed port: the Prometheus chart cannot read
-    # mesh.service.monitoring.port.
-    {{- if ((.Values.global).mesh).enabled }}
-    - job_name: mesh
-      metrics_path: /api/v2/metrics
-      static_configs:
-        - targets: ["{{ .Release.Name }}-mesh:8081"]
-    {{- end }}
-    # Metrics of Portal | Java (vertx_*, okhttp_*, jvm_*) from its monitoring port
-    # (dashboard "CMP Portal Java"). The target is rendered only when portal-java is
-    # enabled (templates/monitoring-prometheus-targets.yaml).
-    - job_name: portal-java
-      metrics_path: /metrics
-      file_sd_configs:
-        - files: ["/etc/cmp-prometheus-targets/portal-java.yaml"]
 
 # -----------------------------------------------------------------------------
 # Loki

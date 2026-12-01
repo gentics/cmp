@@ -99,3 +99,12 @@ Args: (dict "root" $ "component" "cms"|"mesh"|"portal-java"|"portal-php")
 true
 {{- end -}}
 {{- end -}}
+
+{{/*
+"true" when the bundled Mesh and its monitoring server are enabled.
+*/}}
+{{- define "cmp.meshMonitoringEnabled" -}}
+{{- with .Subcharts.mesh -}}
+{{- if .Values.monitoring.enabled -}}true{{- end -}}
+{{- end -}}
+{{- end -}}

@@ -1,35 +1,33 @@
 {{- /*
-Availability probe targets for the Blackbox exporter: one URL per enabled CMP
-component, on the Service port configured in its sub-chart (":80" is left out).
-Prometheus reads the file through file_sd_configs (job "blackbox" in
-prometheus.extraScrapeConfigs) and picks up changes without a restart.
-The name is fixed because prometheus.server.extraConfigmapMounts is not
-templated by the Prometheus chart; hence one monitoring stack per namespace.
+One availability probe per enabled component. Prometheus watches this file
+through file_sd_configs.
 */ -}}
 {{- if include "cmp.monitoringEnabled" . }}
-{{- $probes := list }}
-{{- $cms := .Values.cms | default dict }}
-{{- if $cms.enabled }}
-{{- $probes = append $probes (list "cms" (dig "cms" "service" "port" 80 $cms) "/rest/info/maintenance") }}
-{{- end }}
-{{- $mesh := .Values.mesh | default dict }}
-{{- if $mesh.enabled }}
-{{- $probes = append $probes (list "mesh" (dig "service" "mesh" "port" 80 $mesh) "/api/v2/health/ready") }}
-{{- end }}
-{{- $portalJava := index .Values "portal-java" | default dict }}
-{{- if $portalJava.enabled }}
-{{- /* /health/ready is only on the portal's monitoring port (3001), which older portal-java charts do not expose in their Service. */}}
-{{- $probes = append $probes (list "portal-java" (dig "service" "port" 80 $portalJava) "/") }}
-{{- end }}
-{{- $portalPhp := index .Values "portal-php" | default dict }}
-{{- if $portalPhp.enabled }}
-{{- /* Same endpoint as the readiness probe of the portal-php chart. */}}
-{{- $probes = append $probes (list "portal-php" (dig "service" "port" 80 $portalPhp) "/api/health/ready") }}
-{{- end }}
+{{- $namespace := .Values.global.otel.serviceNamespace | default (printf "%s-%s" .Release.Namespace .Release.Name) }}
+{{- $components := list
+  (list "cms" "cms.fullname" "/rest/info/maintenance" "Gentics CMS")
+  (list "mesh" "mesh.fullname" "/api/v2/health/ready" "Gentics Mesh")
+  (list "portal-java" "gentics-portal.fullname" "/" "Gentics Portal Java")
+  (list "portal-php" "gentics-portal-php.fullname" "/api/health/ready" "Gentics Portal PHP") }}
 {{- $targets := list }}
-{{- range $probes }}
-{{- $port := toString (index . 1) }}
-{{- $targets = append $targets (printf "http://%s-%s%s%s" $.Release.Name (index . 0) (ternary "" (printf ":%s" $port) (eq $port "80")) (index . 2)) }}
+{{- range $components }}
+  {{- $component := index . 0 }}
+  {{- $chart := index $.Subcharts $component }}
+  {{- if $chart }}
+    {{- $values := merge (dict) $chart.Values }}
+    {{- $port := dig "service" "port" 80 $values }}
+    {{- if eq $component "cms" }}
+      {{- $port = dig "cms" "service" "port" 80 $values }}
+    {{- else if eq $component "mesh" }}
+      {{- $port = dig "service" "mesh" "port" 80 $values }}
+    {{- end }}
+    {{- $port = toString $port }}
+    {{- $host := include (index . 1) $chart }}
+    {{- $url := printf "http://%s%s%s" $host (ternary "" (printf ":%s" $port) (eq $port "80")) (index . 2) }}
+    {{- $serviceName := dig "otel" "serviceName" "" $values | default (index . 3) }}
+    {{- $labels := dict "cmp_component" $component "otel_job" (printf "%s/%s" $namespace $serviceName) }}
+    {{- $targets = append $targets (dict "targets" (list $url) "labels" $labels) }}
+  {{- end }}
 {{- end }}
 apiVersion: v1
 kind: ConfigMap
@@ -41,12 +39,5 @@ metadata:
     app.kubernetes.io/component: blackbox-exporter
 data:
   targets.yaml: |
-    {{- if $targets }}
-    - targets:
-        {{- range $targets }}
-        - {{ . }}
-        {{- end }}
-    {{- else }}
-    []
-    {{- end }}
+    {{- toYaml $targets | nindent 4 }}
 {{- end }}
