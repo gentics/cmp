@@ -539,13 +539,18 @@ prometheus:
       - web.enable-lifecycle
       - web.enable-remote-write-receiver
 
-    # Availability probe targets, rendered by this chart for the enabled CMP
-    # components (templates/monitoring-blackbox-targets.yaml). The ConfigMap name is
-    # fixed because this value is not templated by the Prometheus chart.
+    # Availability probe targets and the Portal | Java scrape target, rendered by this
+    # chart for the enabled CMP components (templates/monitoring-blackbox-targets.yaml,
+    # templates/monitoring-prometheus-targets.yaml). The ConfigMap names are fixed
+    # because this value is not templated by the Prometheus chart.
     extraConfigmapMounts:
       - name: cmp-blackbox-targets
         mountPath: /etc/cmp-blackbox-targets
         configMap: cmp-blackbox-targets
+        readOnly: true
+      - name: cmp-prometheus-targets
+        mountPath: /etc/cmp-prometheus-targets
+        configMap: cmp-prometheus-targets
         readOnly: true
 
     # Pod-level (UIDs are chart defaults; on OpenShift clear them, see below)
@@ -658,6 +663,13 @@ prometheus:
       static_configs:
         - targets: ["{{ .Release.Name }}-mesh:8081"]
     {{- end }}
+    # Metrics of Portal | Java (vertx_*, okhttp_*, jvm_*) from its monitoring port
+    # (dashboard "CMP Portal Java"). The target is rendered only when portal-java is
+    # enabled (templates/monitoring-prometheus-targets.yaml).
+    - job_name: portal-java
+      metrics_path: /metrics
+      file_sd_configs:
+        - files: ["/etc/cmp-prometheus-targets/portal-java.yaml"]
 
 # -----------------------------------------------------------------------------
 # Loki

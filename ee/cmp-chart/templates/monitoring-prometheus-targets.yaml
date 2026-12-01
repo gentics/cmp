@@ -1,0 +1,26 @@
+{{- /*
+Scrape target of the Portal | Java metrics (monitoring port of its Service, /metrics),
+only when portal-java is enabled. Prometheus reads the file through file_sd_configs
+(job "portal-java" in prometheus.extraScrapeConfigs), because the Prometheus chart
+cannot read the values of portal-java. The name is fixed because
+prometheus.server.extraConfigmapMounts is not templated by the Prometheus chart.
+*/ -}}
+{{- if include "cmp.monitoringEnabled" . }}
+{{- $portalJava := index .Values "portal-java" | default dict }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cmp-prometheus-targets
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "cmp.labels" . | nindent 4 }}
+    app.kubernetes.io/component: prometheus
+data:
+  portal-java.yaml: |
+    {{- if $portalJava.enabled }}
+    - targets:
+        - {{ printf "%s-portal-java:%v" .Release.Name (dig "service" "monitoring" "port" 3001 $portalJava) }}
+    {{- else }}
+    []
+    {{- end }}
+{{- end }}

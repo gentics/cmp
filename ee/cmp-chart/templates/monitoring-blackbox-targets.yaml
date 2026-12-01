@@ -18,7 +18,7 @@ templated by the Prometheus chart; hence one monitoring stack per namespace.
 {{- end }}
 {{- $portalJava := index .Values "portal-java" | default dict }}
 {{- if $portalJava.enabled }}
-{{- /* /health/ready is only on the portal's monitoring port (3001), which its Service does not expose. */}}
+{{- /* /health/ready is only on the portal's monitoring port (3001), which older portal-java charts do not expose in their Service. */}}
 {{- $probes = append $probes (list "portal-java" (dig "service" "port" 80 $portalJava) "/") }}
 {{- end }}
 {{- $portalPhp := index .Values "portal-php" | default dict }}

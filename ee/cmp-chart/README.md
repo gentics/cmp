@@ -131,6 +131,11 @@ you set yourself in the component's `extraEnv` (`cms.cms.extraEnv` for the CMS) 
   is fixed: if you change `mesh.service.monitoring.port`, also change the job in
   `prometheus.extraScrapeConfigs`. With several Mesh replicas, the Service passes each scrape
   to one of the pods, so every pod's series (label `nodeName`) has gaps.
+- **Portal | Java metrics:** Prometheus scrapes the monitoring endpoint of Portal | Java
+  (`<release>-portal-java:3001/metrics`, job `portal-java`) when `portal-java.enabled` is
+  true. The target follows `portal-java.service.monitoring.port`. The Service of the
+  portal-java chart exposes this port since GPU-2237; with older charts the job has no
+  reachable target. As with Mesh, several replicas share one target.
 - **Retention and storage:** Loki 7 days, Tempo 48 hours, Prometheus 15 days, each on a
   10Gi volume; Grafana 2Gi. All components set explicit resource requests and limits,
   because a namespace LimitRange may otherwise apply very low defaults.
@@ -194,7 +199,9 @@ Java agent and the portal's agent extension (`com.gentics.mesh.portal:mesh-porta
 and sets `OTEL_JAVAAGENT_EXTENSIONS` (path of the extension) and
 `OTEL_TRACES_SAMPLER=gentics_portal_java` (see the Portal | Java documentation, "Tracing"). The
 chart only loads the agent (`portal-java.otel.agentPath`). If the sampler is set but the
-extension is missing, the agent does not start and nothing is traced.
+extension is missing, the agent does not start and nothing is traced. The agent traces only
+requests that reach the portal over HTTP/1.1: with `portal-java.service.useHttp2=true` (h2c
+between the router or ingress and the portal), the requests are not traced.
 
 The trace of a request contains the requests to Mesh, Mesh plugins and Keycloak, the page cache
 lookup and the template rendering; the spans of Mesh join it. Not traced: the health checks and
@@ -214,6 +221,10 @@ work appear as Mesh traces of their own.
   this span" in a trace shows them.
 - **Trace everything:** set `OTEL_TRACES_SAMPLER=parentbased_always_on` in
   `portal-java.extraEnv`.
+- **Metrics:** the row "Metrics" of the dashboard "CMP Portal Java" shows the requests and the
+  JVM (from the agent, selected in the variable "Portal (metrics)") and the requests to Mesh
+  (from the portal's own metrics, see "Portal | Java metrics" above). The row "Span metrics"
+  shows rate, errors and duration of the traced requests and their steps, computed by Tempo.
 
 The spans of the requests contain the Keycloak ID of a logged-in user (`user.id`), not the
 login. Anonymous requests have none.
@@ -251,6 +262,11 @@ With telemetry on, the chart also sets (a variable in `portal-php.extraEnv` repl
 - **Trace of a known request:** enter the response header `X-Trace-Id` in the variable
   "Trace ID".
 - **Logs:** "Logs for this span" in a trace shows the log records of the request.
+- **Metrics:** with `portal-php.otel.metricsEnabled=true`, the row "Metrics" of the dashboard
+  "CMP Portal PHP" shows the requests, the requests to Mesh, the caches and the rendering of
+  views (selected in the variable "Portal (metrics)"). The row "Span metrics" shows rate,
+  errors and duration of the traced requests and their steps, computed by Tempo, also without
+  `metricsEnabled`.
 
 The spans of the requests contain the Keycloak ID of a logged-in user (`user.id`), not the
 login. Anonymous requests have none.
