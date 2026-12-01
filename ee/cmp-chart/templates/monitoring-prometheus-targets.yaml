@@ -19,6 +19,7 @@ metadata:
     app.kubernetes.io/component: prometheus
 data:
   scrape-jobs.yaml: |
+    scrape_configs:{{ if not (or $meshMonitoring $portalMonitoring) }} []{{ end }}
     {{- if $meshMonitoring }}
     - job_name: mesh
       metrics_path: /api/v2/metrics
@@ -55,8 +56,5 @@ data:
           action: keep
         - source_labels: [__meta_kubernetes_pod_name]
           target_label: pod
-    {{- end }}
-    {{- if not (or $meshMonitoring $portalMonitoring) }}
-    []
     {{- end }}
 {{- end }}
