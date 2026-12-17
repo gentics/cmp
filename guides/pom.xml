@@ -53,12 +53,12 @@
 			<classifier>content</classifier>
 			<type>zip</type>
 		</dependency>
-		<!-- Mesh Guides, currently only used for openapi.yaml and Plugin guides -->
+		<!-- Mesh Guides (incl. openapi.yaml) -->
 		<dependency>
 			<groupId>com.gentics.mesh</groupId>
 			<artifactId>mesh-doc</artifactId>
 			<version>${mesh.version}</version>
-			<classifier>src</classifier>
+			<classifier>content</classifier>
 			<type>zip</type>
 			<exclusions>
 				<exclusion>
@@ -203,14 +203,10 @@
 								<artifactItem>
 									<groupId>com.gentics.mesh</groupId>
 									<artifactId>mesh-doc</artifactId>
-									<classifier>src</classifier>
+									<classifier>content</classifier>
 									<type>zip</type>
 									<overWrite>true</overWrite>
-									<includes>docs/generated/api/openapi.yaml</includes>
-									<outputDirectory>${project.build.directory}/src/main/hugo/content/mesh</outputDirectory>
-									<fileMappers>
-										<org.codehaus.plexus.components.io.filemappers.FlattenFileMapper />
-									</fileMappers>
+									<outputDirectory>${project.build.directory}/src/main/hugo/content</outputDirectory>
 								</artifactItem>
 								<!-- CMS -->
 								<artifactItem>

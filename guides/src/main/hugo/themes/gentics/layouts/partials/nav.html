@@ -13,14 +13,7 @@
                     {{ template "nav-recursive" (dict "page" . "current" $currentPage "currentSection" $currentSection) }}
                 {{ end }}
             </li>
-            {{ range .RegularPages }}
-                <li class="nav-item {{ if eq . $currentPage }}active{{ end }}">
-                    <a href="{{ .RelPermalink }}" class="nav-link">
-                        {{ .Title }}
-                    </a>
-                </li>
-            {{ end }}    
-        {{ end }}         
+        {{ end }}
     </ul>
 </nav>
 
