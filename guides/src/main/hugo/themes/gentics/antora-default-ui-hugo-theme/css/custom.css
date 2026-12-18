@@ -3,3 +3,9 @@
  * ==============================
  */
 /* You can override the variables in vars.css to customize the style. */
+
+/* https://www.gentics.com/static/css/common.css caps an expanded submenu at max-height: 500px (overflow: hidden),
+   which cuts off long submenus such as the one of Gentics Mesh. */
+.nav-item:has(.nav-submenu).is-expanded > .nav-submenu {
+  max-height: none;
+}
