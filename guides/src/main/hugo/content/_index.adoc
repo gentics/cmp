@@ -1,0 +1,68 @@
+---
+title: "Guides"
+layout: "single"
+---
+
+// Structure follows the start pages of the sections: preamble, Contents, Related documentation.
+// GitHub links to folders and files use HEAD, which resolves to the default branch of the repository.
+
+Gentics Content Management Platform (CMP) combines an editor-focused CMS with a headless content repository and
+portal frameworks. These guides document its components for administrators, developers and implementors.
+
+Editors create and maintain content in Gentics CMS, which publishes it into Gentics Mesh. The portals, or any other
+application, read the content from Gentics Mesh via its REST and GraphQL APIs and present it to the visitors.
+
+== Contents
+
+* link:{{< relref "/cms/_index.adoc" >}}[Gentics CMS] – editing and publishing content: installation and administration,
+features, implementation, REST API, Aloha Editor and the JavaScript API.
+* link:{{< relref "/mesh/_index.asciidoc" >}}[Gentics Mesh] – the headless content repository: getting started, core
+concepts, REST and GraphQL APIs, administration, deployment and plugin development.
+* link:{{< relref "/plugins/_index.adoc" >}}[Gentics Mesh Plugins] – the plugins for Gentics Mesh, such as Comment, Forms, Keycloak,
+Like and Search.
+* link:{{< relref "/portal-java/_index.adoc" >}}[Gentics Portal | java] – the portal framework for Java and Vert.x.
+* link:{{< relref "/portal-php/_index.adoc" >}}[Gentics Portal | php] – the portal framework for PHP and Laravel.
+* link:{{< relref "/andp/_index.adoc" >}}[Acta Nova Dialog Portal (ANDP)] – administrative and business services as online
+dialogs, based on Gentics CMP and Acta Nova.
+* link:{{< relref "/api-docs/_index.adoc" >}}[Open API Specifications] – the REST API references of the components.
+
+== Source code on GitHub
+
+The source code of Gentics CMP is public. The core is open source under the Apache License 2.0. The Enterprise Modules
+in the `ee/` directories are licensed under the Business Source License 1.1; their production use requires a commercial
+license from Gentics. See the link:https://github.com/gentics/cmp/blob/HEAD/LICENSING.md[licensing overview].
+
+[cols="1,2,2",options="header"]
+|===
+| Component | Repository | Content
+
+| Gentics CMP
+| link:https://github.com/gentics/cmp[gentics/cmp]
+| Platform changelog, these guides and the umbrella Helm chart
+
+| Gentics CMS
+| link:https://github.com/gentics/cms-oss[gentics/cms-oss]
+| CMS core, REST API, user interfaces and the CMS Enterprise Modules
+
+| Gentics Mesh
+| link:https://github.com/gentics/mesh[gentics/mesh]
+| Mesh core, APIs, MCP server and database connectors
+
+| Gentics Mesh Plugins
+| gentics/mesh: link:https://github.com/gentics/mesh/tree/HEAD/plugins[plugins],
+link:https://github.com/gentics/mesh/tree/HEAD/ee/plugins[ee/plugins]
+| The plugins; Favorite, Keycloak and Search are Enterprise Modules
+
+| Gentics Portal \| java
+| gentics/cmp-portals: link:https://github.com/gentics/cmp-portals/tree/HEAD/portal-java[portal-java]
+| Libraries for building a portal server with Vert.x
+
+| Gentics Portal \| php
+| gentics/cmp-portals: link:https://github.com/gentics/cmp-portals/tree/HEAD/portal-php[portal-php]
+| Library for Laravel applications
+|===
+
+== Related documentation
+
+* link:https://www.gentics.com/cmp/changelog/[Gentics CMP changelog]
+* link:https://www.gentics.com/andp/changelog/[ANDP changelog]

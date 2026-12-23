@@ -44,7 +44,7 @@
         <portals.changelog.version>${portals.version}</portals.changelog.version>
 
         <!-- ANDP -->
-        <andp.version>8.6.2</andp.version>
+        <andp.version>8.6.5</andp.version>
     </properties>
 
 	<pluginRepositories>

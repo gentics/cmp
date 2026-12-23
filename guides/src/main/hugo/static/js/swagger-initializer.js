@@ -17,6 +17,10 @@ window.onload = function() {
         name: "Gentics Mesh"
       },
       {
+        url: "../andp/openapi.yaml",
+        name: "Gentics ANDP"
+      },
+      {
         url: "../plugins/comment-plugin/openapi.yaml",
         name: "Mesh Comment Plugin"
       },

@@ -53,12 +53,40 @@
 			<classifier>content</classifier>
 			<type>zip</type>
 		</dependency>
-		<!-- Mesh Guides, currently only used for openapi.yaml and Plugin guides -->
+		<!-- Mesh Guides (incl. openapi.yaml) -->
 		<dependency>
 			<groupId>com.gentics.mesh</groupId>
 			<artifactId>mesh-doc</artifactId>
 			<version>${mesh.version}</version>
-			<classifier>src</classifier>
+			<classifier>content</classifier>
+			<type>zip</type>
+			<exclusions>
+				<exclusion>
+					<groupId>*</groupId>
+					<artifactId>*</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+		<!-- CMS Guides -->
+		<dependency>
+			<groupId>com.gentics.cms-oss</groupId>
+			<artifactId>cms-oss-doc</artifactId>
+			<version>${cms.version}</version>
+			<classifier>content</classifier>
+			<type>zip</type>
+			<exclusions>
+				<exclusion>
+					<groupId>*</groupId>
+					<artifactId>*</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+		<!-- CMS JavaScript API documentation (JSDoc) -->
+		<dependency>
+			<groupId>com.gentics.cms-oss</groupId>
+			<artifactId>cms-js-lib</artifactId>
+			<version>${cms.version}</version>
+			<classifier>doc</classifier>
 			<type>zip</type>
 			<exclusions>
 				<exclusion>
@@ -85,6 +113,19 @@
 			<groupId>com.gentics.cms</groupId>
 			<artifactId>cms-server</artifactId>
 			<version>${cms.version}</version>
+			<type>jar</type>
+			<exclusions>
+				<exclusion>
+					<groupId>*</groupId>
+					<artifactId>*</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+		<!-- ANDP Mesh Plugin, currently used for extracting openapi.yaml -->
+		<dependency>
+			<groupId>com.gentics.andp</groupId>
+			<artifactId>mesh-acta-nova-plugin</artifactId>
+			<version>${andp.version}</version>
 			<type>jar</type>
 			<exclusions>
 				<exclusion>
@@ -203,14 +244,28 @@
 								<artifactItem>
 									<groupId>com.gentics.mesh</groupId>
 									<artifactId>mesh-doc</artifactId>
-									<classifier>src</classifier>
+									<classifier>content</classifier>
 									<type>zip</type>
 									<overWrite>true</overWrite>
-									<includes>docs/generated/api/openapi.yaml</includes>
-									<outputDirectory>${project.build.directory}/src/main/hugo/content/mesh</outputDirectory>
-									<fileMappers>
-										<org.codehaus.plexus.components.io.filemappers.FlattenFileMapper />
-									</fileMappers>
+									<outputDirectory>${project.build.directory}/src/main/hugo/content</outputDirectory>
+								</artifactItem>
+								<!-- CMS Guides -->
+								<artifactItem>
+									<groupId>com.gentics.cms-oss</groupId>
+									<artifactId>cms-oss-doc</artifactId>
+									<classifier>content</classifier>
+									<type>zip</type>
+									<overWrite>true</overWrite>
+									<outputDirectory>${project.build.directory}/src/main/hugo/content</outputDirectory>
+								</artifactItem>
+								<!-- CMS JavaScript API documentation: static HTML, not processed by Hugo -->
+								<artifactItem>
+									<groupId>com.gentics.cms-oss</groupId>
+									<artifactId>cms-js-lib</artifactId>
+									<classifier>doc</classifier>
+									<type>zip</type>
+									<overWrite>true</overWrite>
+									<outputDirectory>${project.build.directory}/src/main/hugo/static/cms/gcnjsapi</outputDirectory>
 								</artifactItem>
 								<!-- CMS -->
 								<artifactItem>
@@ -232,6 +287,18 @@
 									<overWrite>true</overWrite>
 									<includes>webroot/openapi/openapi.yaml</includes>
 									<outputDirectory>${project.build.directory}/src/main/hugo/content/cms-ee</outputDirectory>
+									<fileMappers>
+										<org.codehaus.plexus.components.io.filemappers.FlattenFileMapper />
+									</fileMappers>
+								</artifactItem>
+								<!-- ANDP Mesh Plugin -->
+								<artifactItem>
+									<groupId>com.gentics.andp</groupId>
+									<artifactId>mesh-acta-nova-plugin</artifactId>
+									<type>jar</type>
+									<overWrite>true</overWrite>
+									<includes>META-INF/openapi/openapi.yaml</includes>
+									<outputDirectory>${project.build.directory}/src/main/hugo/content/andp</outputDirectory>
 									<fileMappers>
 										<org.codehaus.plexus.components.io.filemappers.FlattenFileMapper />
 									</fileMappers>
