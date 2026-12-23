@@ -48,7 +48,7 @@ license from Gentics. See the link:https://github.com/gentics/cmp/blob/HEAD/LICE
 | link:https://github.com/gentics/mesh[gentics/mesh]
 | Mesh core, APIs, MCP server and database connectors
 
-| Mesh Plugins
+| Gentics Mesh Plugins
 | gentics/mesh: link:https://github.com/gentics/mesh/tree/HEAD/plugins[plugins],
 link:https://github.com/gentics/mesh/tree/HEAD/ee/plugins[ee/plugins]
 | The plugins; Favorite, Keycloak and Search are Enterprise Modules
