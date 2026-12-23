@@ -1,5 +1,5 @@
 languageCode = "en-us"
-title = "Gentics CMP - Guides"
+title = "Guides"
 baseURL = "https://www.gentics.com/guides/"
 theme = "gentics"
 

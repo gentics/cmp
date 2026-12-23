@@ -121,6 +121,19 @@
 				</exclusion>
 			</exclusions>
 		</dependency>
+		<!-- ANDP Mesh Plugin, currently used for extracting openapi.yaml -->
+		<dependency>
+			<groupId>com.gentics.andp</groupId>
+			<artifactId>mesh-acta-nova-plugin</artifactId>
+			<version>${andp.version}</version>
+			<type>jar</type>
+			<exclusions>
+				<exclusion>
+					<groupId>*</groupId>
+					<artifactId>*</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
 	</dependencies>
 	<build>
 		<plugins>
@@ -274,6 +287,18 @@
 									<overWrite>true</overWrite>
 									<includes>webroot/openapi/openapi.yaml</includes>
 									<outputDirectory>${project.build.directory}/src/main/hugo/content/cms-ee</outputDirectory>
+									<fileMappers>
+										<org.codehaus.plexus.components.io.filemappers.FlattenFileMapper />
+									</fileMappers>
+								</artifactItem>
+								<!-- ANDP Mesh Plugin -->
+								<artifactItem>
+									<groupId>com.gentics.andp</groupId>
+									<artifactId>mesh-acta-nova-plugin</artifactId>
+									<type>jar</type>
+									<overWrite>true</overWrite>
+									<includes>META-INF/openapi/openapi.yaml</includes>
+									<outputDirectory>${project.build.directory}/src/main/hugo/content/andp</outputDirectory>
 									<fileMappers>
 										<org.codehaus.plexus.components.io.filemappers.FlattenFileMapper />
 									</fileMappers>
